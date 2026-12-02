@@ -40,7 +40,7 @@ class IXES_Planner {
 			(string) ( $info['plugin'] ?? '' ), (string) ( $info['prefix'] ?? '' ), $wpdb->prefix ] );
 		// hub_version .. local: what a later push checks before it reuses this plan instead of building it again (reuse_refusal(), local_change())
 		// remote_active_plugins: the push writes active_plugins without any check on the remote, so a reuse needs the list it merged
-		$plan = [ 'hub_version' => IXES_VERSION, 'remote_version' => (string) ( $info['plugin'] ?? '' ), 'remote_active_plugins' => array_values( (array) ( $info['active_plugins'] ?? [] ) ), 'env_key' => self::env_key( $env ), 'local' => [ 'tables' => [], 'files' => null, 'local_only' => [] ],
+		$plan = [ 'hub_version' => IXES_VERSION, 'remote_version' => (string) ( $info['plugin'] ?? '' ), 'remote_active_plugins' => array_values( (array) ( $info['active_plugins'] ?? [] ) ), 'env_key' => self::env_key( $env ), 'local' => [ 'tables' => [], 'files' => null, 'local_only' => [], 'remote' => [ 'url' => (string) $info['url'], 'abspath' => (string) ( $info['abspath'] ?? '' ), 'extra' => $extra_prod ] ],
 			'bytes_hash' => $bytes, 'env' => $env['name'], 'created' => time(), 'baseline_at' => $two_way ? null : $bl->meta( 'created_at' ), 'algo' => $algo, 'two_way' => $two_way, 'tables' => [], 'files' => [], 'active_plugins' => null, 'remote_hashes' => [], 'conflict_detail' => [], 'scope' => $scope->to_array(), 'new_tables' => [], 'mirror' => (bool) $mirror, 'drop_tables' => [], 'kept_tables' => [] ];
 		$mirror_warn = [];
 
@@ -298,8 +298,11 @@ class IXES_Planner {
 		}
 		$new = array_diff( $only, $plan['local']['local_only'] );
 		if ( $new ) return 'new local table ' . implode( ', ', $new );
+		// the digests were taken with the remote's placeholders too (local_pairs()): without them a row linking to the remote reads as changed
+		if ( ! isset( $plan['local']['remote']['url'] ) ) return 'the plan does not record the remote URL its local rows were hashed with';
+		$r = $plan['local']['remote'];
 		list( , $extra_local ) = IXES_Env::extras( $env );
-		$pairs = IXES_Hasher::placeholders( IXES_Env::local_url(), IXES_Env::local_abspath(), $extra_local );
+		$pairs = self::local_pairs( IXES_Env::local_url(), IXES_Env::local_abspath(), $extra_local, (string) $r['url'], (string) ( $r['abspath'] ?? '' ), array_map( 'strval', (array) ( $r['extra'] ?? [] ) ) );
 		foreach ( $plan['local']['tables'] as $name => $t ) {
 			if ( ! IXES_Transfer::valid_table( $name ) ) return "{$name} is gone here";
 			$byte_keys = false;
