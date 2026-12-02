@@ -53,6 +53,18 @@ class PlanReuseTest extends TestCase {
 		$this->assertNull( IXES_Planner::local_change( $this->plan(), self::env() ) );
 	}
 
+	/** A local row that links to the remote's own URL hashes with the remote's placeholders at plan time, and must again at check time. */
+	public function test_a_local_row_with_the_remote_url_is_reported_unchanged() {
+		$this->hub->replace( 'wp_ascii', [ 'k' => 'a004', 'v' => '[{"url":"https:\/\/p.test\/page\/","img":"\/srv\/p\/wp-content\/x.jpg"}]' ] );
+		$this->hub->replace( 'wp_ascii', [ 'k' => 'a005', 'v' => '<a href="https://p.test/about/">about</a>' ] );
+		$this->assertNull( IXES_Planner::local_change( $this->plan(), self::env() ) );
+	}
+
+	public function test_a_plan_without_the_remote_placeholders_asks_for_a_new_diff() {
+		$plan = $this->plan(); unset( $plan['local']['remote'] );
+		$this->assertStringContainsString( 'remote URL', (string) IXES_Planner::local_change( $plan, self::env() ) );
+	}
+
 	public function test_a_local_row_edit_is_a_change() {
 		$plan = $this->plan();
 		$this->hub->replace( 'wp_ascii', [ 'k' => 'a010', 'v' => 'edited after the dry run' ] );

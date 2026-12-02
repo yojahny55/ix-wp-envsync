@@ -3,6 +3,9 @@
 All notable changes to IX WP EnvSync. Versions follow the plugin header. Releases from
 0.9.13 on are tagged `vX.Y.Z`; earlier entries are reconstructed from the commit history.
 
+## 0.9.28 — 2026-12-02
+- `push --plan=<file>` and `push --yes` reusing the last diff's plan no longer fail with "cannot apply that plan: wp_postmeta changed here" when nothing changed locally. The plan hashes local rows with the remote's URL and path as placeholders too, but the check before applying it hashed them with the local ones only, so any local row that carried the remote's URL (an absolute link in `post_content` or page-builder JSON, escaped or not) read as changed every time. The plan now records the remote URL, path and extra values it was hashed with, and the check builds the same placeholders. A plan saved by an older hub is planned again (or, with `--plan`, refused with a request for a new diff).
+
 ## 0.9.27 — 2026-11-23
 - A paged read (`/hash/rows`, `/dump`, ...) on a remote where every request pays a high fixed cost (a slow WordPress bootstrap on shared hosting) no longer slides its page down to 100 rows (#99). A page slower than 10 seconds is still halved, but if the smaller page is not clearly faster (more than 75% of the bigger page's time), the hub goes back to the bigger page and stops shrinking on time for that table. A dry run on a ~117k-row table then takes about 25 requests again instead of about 1,200. Shrinking after a timeout or a 500 is unchanged.
 
